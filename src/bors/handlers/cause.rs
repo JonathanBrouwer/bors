@@ -101,6 +101,8 @@ After fixing the problem, consider running a try job for the failed job before r
         })
     ).await?;
 
+    repo.client.close_pr(rollup.number()).await?;
+
     Ok(())
 }
 
@@ -153,6 +155,7 @@ async fn failed_runs_for_build(
 
 #[cfg(test)]
 mod tests {
+    use crate::bors::PullRequestStatus;
     use crate::bors::unroll_queue::tests::prepare_rollup;
     use crate::database::WorkflowStatus;
     use crate::github::rollup_state;
@@ -200,6 +203,7 @@ mod tests {
             [View changes since this unapproval](https://triage.rust-lang.org/gh-changes-since/rust-lang/borstest/3/main-sha1..pr-3-sha)
             ");
             insta::assert_snapshot!(ctx.get_next_comment_text(rollup).await?, @"PR #3, which is a member of this rollup, was unapproved.");
+            assert_eq!(ctx.repo().lock().get_pr(rollup.0).status(), PullRequestStatus::Closed);
 
             Ok(())
         }).await;
@@ -257,6 +261,7 @@ mod tests {
 
             This rollup was thus unapproved.
             ");
+            assert_eq!(ctx.repo().lock().get_pr(rollup.0).status(), PullRequestStatus::Closed);
 
             Ok(())
         }).await;
@@ -378,7 +383,6 @@ mod tests {
 
             [View changes since this unapproval](https://triage.rust-lang.org/gh-changes-since/rust-lang/borstest/4/main-sha1..pr-4-sha)
             ");
-            insta::assert_snapshot!(ctx.get_next_comment_text(rollup).await?, @"PR #4, which is a member of this rollup, was unapproved.");
 
             Ok(())
         }).await;
